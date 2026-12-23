@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: EmaPlates
+## Notes: Guild names and role icons on ally nameplates, ally bars by group, colored outlines, combo points, guild in tooltips, and profiles. English and Romanian.
+## Author: Ema
+## Version: 2.4.1
+## SavedVariables: EmaPlatesDB
+## IconTexture: Interface\Icons\INV_Shirt_GuildTabard_01
+## AddonCompartmentFunc: EmaPlates_OnAddonCompartmentClick
+
+Locales.lua
+EmaPlates.lua
