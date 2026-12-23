@@ -17,8 +17,8 @@ Nameplate-uri mai clare pentru **World of Warcraft: Forever**. Nu are nevoie de 
 
 ## Instalare
 
-1. Apasă **Code > Download ZIP** și dezarhivează.
-2. Redenumește folderul în `EmaPlates` și mută-l în `World of Warcraft\_forever_\Interface\AddOns`.
+1. Descarcă `EmaPlates-x.y.z.zip` din [ultima versiune](https://github.com/EmAvram/EmaPlates/releases/latest).
+2. Dezarhivează în `World of Warcraft\_forever_\Interface\AddOns`.
 3. Repornește jocul.
 
 ## Folosire

@@ -17,8 +17,8 @@ Clearer nameplates for **World of Warcraft: Forever**. No libraries needed.
 
 ## Install
 
-1. Click **Code > Download ZIP** and unpack it.
-2. Rename the folder to `EmaPlates` and move it to `World of Warcraft\_forever_\Interface\AddOns`.
+1. Download `EmaPlates-x.y.z.zip` from the [latest release](https://github.com/EmAvram/EmaPlates/releases/latest).
+2. Unpack it into `World of Warcraft\_forever_\Interface\AddOns`.
 3. Restart the game.
 
 ## Use
