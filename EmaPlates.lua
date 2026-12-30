@@ -1,4 +1,4 @@
--- EmaPlates 2.4.1 (formerly GuildLine)
+-- EmaPlates 2.4.2 (formerly GuildLine)
 --  * <guild> under friendly players' names on nameplates (same font and color as the name)
 --  * role icon (tank / heal / dps) for party/raid members
 --  * ally bars depending on group (switches Blizzard's "only show names" setting for allies)
@@ -177,22 +177,17 @@ local icons = setmetatable({}, { __mode = "k" }) -- UnitFrame -> role/class icon
 
 local shifted = setmetatable({}, { __mode = "k" }) -- UnitFrame -> how many px we raised Blizzard's name
 
--- moves all anchor points of the name vertically by dy
-local function MoveName(nameFS, dy)
-    local pts = {}
-    for i = 1, nameFS:GetNumPoints() do pts[i] = { nameFS:GetPoint(i) } end
-    nameFS:ClearAllPoints()
-    for _, p in ipairs(pts) do
-        nameFS:SetPoint(p[1], p[2], p[3], p[4] or 0, (p[5] or 0) + dy)
-    end
-end
-
--- sets how high the name sits relative to Blizzard's position (0 = exactly the default position)
+-- sets how high the name sits relative to Blizzard's position (0 = exactly the default position);
+-- returns true if the name is where we asked.
+-- Never read the name's position (GetPoint): on nameplates the game refuses it for addons
+-- ("Can't measure restricted regions"). AdjustPointsOffset moves it without reading anything.
 local function SetNameShift(frame, amount)
     local cur = shifted[frame] or 0
-    if not frame.name or amount == cur then return end
-    MoveName(frame.name, amount - cur)
+    if amount == cur then return true end
+    local nameFS = frame.name
+    if not nameFS or not pcall(nameFS.AdjustPointsOffset, nameFS, 0, amount - cur) then return false end
     shifted[frame] = amount
+    return true
 end
 
 local function HideGuild(frame)
@@ -364,18 +359,19 @@ local function BarsAnchor(frame)
     if not hb or not hb:IsShown() then return nil end
     HookCastBar(frame)
     local cb = frame.CastBarsContainer and frame.CastBarsContainer.castBar
-    if cb and cb:IsShown() then return cb end
+    local casting = cb and cb:IsShown()
+    if not IsSecret(casting) and casting then return cb end
     return hb
 end
 
--- is the name above the bar? (anchored to the top of the health bar)
-local function NameAboveBars(frame)
-    local hb = frame.HealthBarsContainer
-    for i = 1, frame.name:GetNumPoints() do
-        local _, rel, relPoint = frame.name:GetPoint(i)
-        if rel == hb and type(relPoint) == "string" and relPoint:find("^TOP") then return true end
-    end
-    return false
+-- is the name above the bar? Blizzard's nameplate style decides (Modern and Block: name inside the bar).
+-- The name's anchors would tell too, but the game doesn't let addons read them on nameplates.
+-- If the style is unknown: false, so the guild goes under the bars, where it is always visible.
+local function NameAboveBars()
+    local styles = NamePlateConstants and NamePlateConstants.NAME_ANCHOR_STYLES
+    local style = NamePlateSetupOptions and NamePlateSetupOptions.unitNameAnchorStyle
+    if not styles or not styles.InsideHealthBar or style == nil or IsSecret(style) then return false end
+    return style ~= styles.InsideHealthBar
 end
 
 -- when Blizzard redoes its layout the name returns to its default position; we reapply ours
@@ -471,15 +467,21 @@ function UpdateGuild(frame)
     HookAnchors(frame)
     fs:ClearAllPoints()
     local below = BarsAnchor(frame)
-    if below and NameAboveBars(frame) then
+    local above = below and NameAboveBars()
+    if above then
         -- bars are visible and the name is above them: raise the name by one line height
         -- and put the guild between name and bars (name / <guild> / bars)
         local h = 12
         pcall(function()
             local _, size = fs:GetFont()
             if size and size > 0 then h = size end
+            -- GetFont ignores the text scale; without it the bar covers part of a large guild text
+            local scale = fs.GetTextScale and fs:GetTextScale()
+            if scale and scale > 0 then h = h * scale end
         end)
-        SetNameShift(frame, math.floor(h + 1 - GAP_Y + 0.5))
+        above = SetNameShift(frame, math.floor(h + 1 - GAP_Y + 0.5))
+    end
+    if above then
         local j = nameFS.GetJustifyH and nameFS:GetJustifyH() or "CENTER"
         if j == "LEFT" then
             fs:SetPoint("TOPLEFT", nameFS, "BOTTOMLEFT", 0, GAP_Y)
@@ -489,7 +491,7 @@ function UpdateGuild(frame)
             fs:SetPoint("TOP", nameFS, "BOTTOM", 0, GAP_Y)
         end
     elseif below then
-        -- the name is inside the bar: guild under the bars (under the cast bar if the player is casting)
+        -- the name is inside the bar (or can't be moved): guild under the bars (under the cast bar if the player is casting)
         SetNameShift(frame, 0)
         fs:SetPoint("TOP", below, "BOTTOM", 0, GAP_Y - 1)
     else
@@ -1697,6 +1699,9 @@ SlashCmdList.EMAPLATES = function(msg)
     msg = (msg or ""):lower()
     if msg == "debug" then
         local P = function(...) print("|cff33ff99EmaPlates|r", ...) end
+        P("version:", tostring(C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON, "Version")),
+          " name style:", tostring(NamePlateSetupOptions and NamePlateSetupOptions.unitNameAnchorStyle),
+          " name above bars:", tostring(NameAboveBars()))
         P("nameplate opt:", tostring(Opt("nameplate")), " tooltip opt:", tostring(Opt("tooltip")),
           " role party:", tostring(Opt("roleParty")), " role raid:", tostring(Opt("roleRaid")), " in raid:", tostring(IsInRaid()))
         local n = 0
